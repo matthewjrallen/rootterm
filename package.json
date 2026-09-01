@@ -1,0 +1,34 @@
+{
+  "name": "rootterm",
+  "version": "1.0.0",
+  "description": "Open a VS Code terminal at the workspace terminal root.",
+  "main": "./extension.js",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:rootTerm.openTerminal"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "rootTerm.openTerminal",
+        "title": "RootTerm: Open Terminal"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "http://localhost:26831/matthewjrallen/RootTerm"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs"
+}
