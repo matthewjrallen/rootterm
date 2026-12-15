@@ -1,0 +1,7 @@
+node_modules/
+*.vsix
+*.vsix.zip
+.DS_Store
+coverage/
+
+.vscode-test/

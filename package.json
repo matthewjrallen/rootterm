@@ -1,35 +1,78 @@
 {
-	"name": "rootterm",
-	"version": "1.0.0",
-	"description": "Open a VS Code terminal at the workspace terminal root.",
-	"main": "./extension.js",
-	"publisher": "matthewjrallen",
-	"engines": {
-		"vscode": "^1.74.0"
-	},
-	"categories": [
-		"Other"
-	],
-	"activationEvents": [
-		"onStartupFinished"
-	],
-	"contributes": {
-		"commands": [
-			{
-				"command": "rootTerm.openTerminal",
-				"title": "RootTerm: Open Terminal"
-			}
-		]
-	},
-	"scripts": {
-		"test": "node --test"
-	},
-	"repository": {
-		"type": "git",
-		"url": "http://localhost:26831/matthewjrallen/RootTerm"
-	},
-	"keywords": [],
-	"author": "",
-	"license": "MIT",
-	"type": "commonjs"
+  "name": "rootterm",
+  "version": "1.0.0",
+  "description": "Open VS Code terminals at your configured workspace root.",
+  "main": "./extension.js",
+  "publisher": "matthewjrallen",
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "rootTerm.openTerminal",
+        "title": "RootTerm: Open Terminal"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "npm run typecheck",
+    "typecheck": "tsc",
+    "lint": "eslint extension.js lib test scripts && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test test/*.test.js",
+    "test:host": "node scripts/test-host.js",
+    "package": "vsce package --no-dependencies"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/matthewjrallen/rootterm.git"
+  },
+  "keywords": [
+    "terminal",
+    "workspace",
+    "cwd",
+    "shell",
+    "working directory"
+  ],
+  "author": "Matthew Allen",
+  "license": "MIT",
+  "type": "commonjs",
+  "displayName": "RootTerm",
+  "icon": "assets/icon.png",
+  "homepage": "https://github.com/matthewjrallen/rootterm#readme",
+  "bugs": {
+    "url": "https://github.com/matthewjrallen/rootterm/issues"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "files": [
+    "extension.js",
+    "lib/terminal-cwd.js",
+    "assets/icon.png",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.20.8",
+    "@types/vscode": "1.99.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.2-5",
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
 }
