@@ -3,14 +3,15 @@
 ## One-time setup
 
 1. Confirm ownership and licensing for the source and artwork. Review the
-   repository history and existing release assets before approving public
-   visibility.
+   repository history before approving public visibility. Remove the outdated
+   VSIX from the legacy `Major` release after approving its retirement. That
+   copy still contains the pre-fix terminal code.
 2. In [Visual Studio Marketplace publisher management](https://marketplace.visualstudio.com/manage),
    confirm that you can manage the publisher `matthewjrallen` and can publish
    under `rootterm`. If a different publisher is required, update the manifest,
    install instructions and host test extension ID before approval.
-3. In the repository's **Settings → Environments**, create `marketplace`. In
-   the publisher's **Trusted Publishing** settings, create a policy with these
+3. In the repository's **Settings → Environments**, confirm `marketplace`
+   allows deployments only from tags matching `v*`. In the publisher's **Trusted Publishing** settings, create a policy with these
    values. No publishing secret is required.
 
    | Field            | Value          |
