@@ -1,118 +1,128 @@
-const vscode = require("vscode");
-const path = require("path");
-const { terminalCwd } = require("./lib/terminal-cwd");
+const vscode = require('vscode');
+const path = require('node:path');
+const { changeDirectoryCommand, terminalCwd } = require('./lib/terminal-cwd');
 
-// Terminals waiting on shell integration to report their real cwd, keyed by terminal.
-const pendingTerminals = new Map();
-
-function resolveCwd(workspaceFolder) {
-	const configuredCwd = vscode.workspace
-		.getConfiguration("terminal.integrated", workspaceFolder.uri)
-		.get("cwd");
-	return {
-		configuredCwd,
-		cwd: terminalCwd(workspaceFolder.uri.fsPath, configuredCwd),
-	};
-}
-
-function cwdMatches(currentUri, desiredCwd) {
-	return (
-		Boolean(currentUri) &&
-		path.resolve(currentUri.fsPath) === path.resolve(desiredCwd)
-	);
-}
-
-function applyCwd(terminal, cwd) {
-	terminal.sendText(`cd "${cwd}"`, true);
+/** @param {vscode.WorkspaceFolder} folder */
+function configuredCwd(folder) {
+  return vscode.workspace
+    .getConfiguration('terminal.integrated', folder.uri)
+    .get('cwd');
 }
 
 function openTerminal() {
-	const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-	if (!workspaceFolder) {
-		vscode.window.showErrorMessage(
-			"RootTerm requires an open workspace folder.",
-		);
-		return;
-	}
-
-	const terminal = vscode.window.createTerminal({
-		cwd: resolveCwd(workspaceFolder).cwd,
-	});
-	terminal.show();
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  if (!folder) {
+    vscode.window.showErrorMessage(
+      'RootTerm requires an open workspace folder.',
+    );
+    return;
+  }
+  vscode.window
+    .createTerminal({
+      cwd: terminalCwd(folder.uri.fsPath, configuredCwd(folder)),
+    })
+    .show();
 }
 
-// Redirects terminals opened outside the RootTerm command (e.g. the "+" button) to the configured root,
-// but only if they aren't already there.
-function handleTerminalOpened(terminal) {
-	const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-	if (!workspaceFolder || terminal.creationOptions?.cwd) {
-		return;
-	}
+/** @type {Map<vscode.Terminal, NodeJS.Timeout>} */
+const pendingTerminals = new Map();
 
-	const { configuredCwd, cwd } = resolveCwd(workspaceFolder);
-	if (!configuredCwd) {
-		return;
-	}
-
-	if (terminal.shellIntegration) {
-		if (!cwdMatches(terminal.shellIntegration.cwd, cwd)) {
-			applyCwd(terminal, cwd);
-		}
-		return;
-	}
-
-	if (!vscode.window.onDidChangeTerminalShellIntegration) {
-		// No shell integration API available; fall back to a blind `cd`.
-		applyCwd(terminal, cwd);
-		return;
-	}
-
-	// Give shell integration a moment to report the real cwd before falling back to a blind `cd`.
-	const timeout = setTimeout(() => {
-		pendingTerminals.delete(terminal);
-		applyCwd(terminal, cwd);
-	}, 1500);
-	pendingTerminals.set(terminal, { cwd, timeout });
+/** @param {vscode.Terminal} terminal */
+function stopWatching(terminal) {
+  clearTimeout(pendingTerminals.get(terminal));
+  pendingTerminals.delete(terminal);
 }
 
-function handleShellIntegrationChange(event) {
-	const pending = pendingTerminals.get(event.terminal);
-	if (!pending) {
-		return;
-	}
+/** @param {vscode.Terminal} terminal */
+function adjustTerminal(terminal) {
+  const integration = terminal.shellIntegration;
+  const current = integration?.cwd;
+  if (
+    !pendingTerminals.has(terminal) ||
+    !integration ||
+    !current ||
+    !terminal.state.shell
+  ) {
+    return;
+  }
 
-	pendingTerminals.delete(event.terminal);
-	clearTimeout(pending.timeout);
+  stopWatching(terminal);
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  if (
+    !vscode.workspace.isTrusted ||
+    !folder ||
+    terminal.state.isInteractedWith ||
+    current.scheme !== folder.uri.scheme ||
+    current.authority !== folder.uri.authority
+  ) {
+    return;
+  }
 
-	if (!cwdMatches(event.terminal.shellIntegration?.cwd, pending.cwd)) {
-		applyCwd(event.terminal, pending.cwd);
-	}
+  const configured = configuredCwd(folder);
+  if (typeof configured !== 'string' || !configured.trim()) {
+    return;
+  }
+
+  const cwd = terminalCwd(folder.uri.fsPath, configured);
+  if (!cwd || path.relative(current.fsPath, cwd) === '') {
+    return;
+  }
+
+  const command = changeDirectoryCommand(cwd, terminal.state.shell);
+  if (command) {
+    integration.executeCommand(command);
+  }
 }
 
-function handleTerminalClosed(terminal) {
-	const pending = pendingTerminals.get(terminal);
-	if (pending) {
-		clearTimeout(pending.timeout);
-		pendingTerminals.delete(terminal);
-	}
+/** @param {vscode.Terminal} terminal */
+function watchTerminal(terminal) {
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  const options = terminal.creationOptions;
+  if (
+    !vscode.workspace.isTrusted ||
+    !folder ||
+    !configuredCwd(folder) ||
+    'pty' in options ||
+    options.cwd !== undefined ||
+    options.isTransient
+  ) {
+    return;
+  }
+
+  // This timeout only ends observation. It never sends input to a terminal.
+  pendingTerminals.set(
+    terminal,
+    setTimeout(() => stopWatching(terminal), 1500),
+  );
+  adjustTerminal(terminal);
 }
 
+/** @param {vscode.ExtensionContext} context */
 function activate(context) {
-	context.subscriptions.push(
-		vscode.commands.registerCommand("rootTerm.openTerminal", openTerminal),
-		vscode.window.onDidOpenTerminal(handleTerminalOpened),
-		vscode.window.onDidCloseTerminal(handleTerminalClosed),
-	);
-
-	if (vscode.window.onDidChangeTerminalShellIntegration) {
-		context.subscriptions.push(
-			vscode.window.onDidChangeTerminalShellIntegration(
-				handleShellIntegrationChange,
-			),
-		);
-	}
+  context.subscriptions.push(
+    vscode.commands.registerCommand('rootTerm.openTerminal', openTerminal),
+    vscode.window.onDidOpenTerminal(watchTerminal),
+    vscode.window.onDidCloseTerminal(stopWatching),
+    vscode.window.onDidStartTerminalShellExecution(({ terminal }) =>
+      stopWatching(terminal),
+    ),
+    vscode.window.onDidChangeTerminalShellIntegration(({ terminal }) =>
+      adjustTerminal(terminal),
+    ),
+    vscode.window.onDidChangeTerminalState((terminal) => {
+      if (terminal.state.isInteractedWith) {
+        stopWatching(terminal);
+      } else {
+        adjustTerminal(terminal);
+      }
+    }),
+  );
 }
 
-function deactivate() {}
+function deactivate() {
+  for (const terminal of pendingTerminals.keys()) {
+    stopWatching(terminal);
+  }
+}
 
 module.exports = { activate, deactivate };

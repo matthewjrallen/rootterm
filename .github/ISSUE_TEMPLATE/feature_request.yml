@@ -1,0 +1,10 @@
+name: Feature request
+description: Suggest an improvement to RootTerm
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: Describe the use case and the behavior that would help.
+    validations:
+      required: true

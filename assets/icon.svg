@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>RootTerm</title>
+  <rect x="14" y="14" width="228" height="228" rx="51" fill="#0b1528" stroke="#6482ae" stroke-width="8"/>
+  <path d="M65 81l39 37-39 37" fill="none" stroke="#68efd0" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+  <path d="M133 155h52" fill="none" stroke="#e7f0ff" stroke-linecap="round" stroke-width="16"/>
+  <path d="M122 187h77" fill="none" stroke="#6482ae" stroke-linecap="round" stroke-width="8"/>
+</svg>

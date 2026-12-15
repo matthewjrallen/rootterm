@@ -1,0 +1,17 @@
+name: Bug report
+description: Report unexpected RootTerm behavior
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Include reproduction steps and the behavior you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include RootTerm and VS Code versions, operating system, shell, workspace type, and relevant settings. Redact private paths and credentials.
+    validations:
+      required: true
